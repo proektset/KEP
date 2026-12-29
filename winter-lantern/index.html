@@ -8,9 +8,15 @@
 </style></head>
 <body><main class="card"><div class="seal" aria-hidden="true">✦</div><h1>Зимнее<br>приглашение</h1><p>За этой дверью начинается твоё путешествие.</p><form id="gate"><label for="pin">Код от Архитектора</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="••••" required aria-describedby="message"><button id="submit" type="submit">Открыть дверь ✧</button><div id="message" role="status" aria-live="polite"></div></form></main>
 <script>
-const config={"salt":"sw1q61xU2GzOzaHQPp8zZg==","iv":"Xp6jCw8u3nVefdiy","iterations":450000,"parts":["piece-00.bin","piece-01.bin","piece-02.bin","piece-03.bin","piece-04.bin","piece-05.bin","piece-06.bin","piece-07.bin","piece-08.bin","piece-09.bin","piece-10.bin"]};
+const config={"salt":"Md5K7Um42Mad8FYQrN9weQ==","iv":"HnlhBkECYx5qrPBL","iterations":450000,"parts":["v14-piece-00.bin","v14-piece-01.bin","v14-piece-02.bin","v14-piece-03.bin","v14-piece-04.bin","v14-piece-05.bin","v14-piece-06.bin","v14-piece-07.bin","v14-piece-08.bin","v14-piece-09.bin","v14-piece-10.bin"]};
 const form=document.getElementById('gate'),pin=document.getElementById('pin'),btn=document.getElementById('submit'),msg=document.getElementById('message');
 function bytes64(v){return Uint8Array.from(atob(v),c=>c.charCodeAt(0))}
+const gateMusic14=new Audio('v14-theme.mp3');
+gateMusic14.loop=true;gateMusic14.volume=.35;gateMusic14.preload='auto';
+window.__annaGateMusic=gateMusic14;
+function gateMusicWanted14(){try{return localStorage.getItem('anna-universe-3.0:music')!=='off'}catch(e){return true}}
+function gateStartMusic14(){if(!gateMusicWanted14())return;try{gateMusic14.play().catch(()=>{})}catch(e){}}
+function gateStopMusic14(){try{gateMusic14.pause();gateMusic14.currentTime=0}catch(e){}}
 let payloadPromise;
 async function payload(){
  if(!payloadPromise)payloadPromise=Promise.all(config.parts.map(async f=>{const r=await fetch(f,{cache:'force-cache'});if(!r.ok)throw Error('download');return new Uint8Array(await r.arrayBuffer())})).then(parts=>{const b=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let at=0;for(const p of parts){b.set(p,at);at+=p.length}return b}).catch(e=>{payloadPromise=undefined;throw e});
@@ -19,7 +25,7 @@ async function payload(){
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(btn.disabled)return;
  const value=pin.value.trim();if(!/^\d{4}$/.test(value)){msg.textContent='Введи четыре цифры.';return}
- btn.disabled=true;msg.className='';msg.textContent='Открываем дверь…';
+ btn.disabled=true;msg.className='';msg.textContent='Открываем дверь…';gateStartMusic14();
  try{
  if(!globalThis.crypto?.subtle||!globalThis.DecompressionStream)throw Error('unsupported');
  const [encrypted,source]=await Promise.all([payload(),crypto.subtle.importKey('raw',new TextEncoder().encode(value),'PBKDF2',false,['deriveKey'])]);
@@ -28,7 +34,7 @@ form.addEventListener('submit',async e=>{
  const unpacked=await new Response(new Blob([decoded]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
  pin.value='';document.open();document.write(unpacked);document.close();
  }catch(err){
- btn.disabled=false;msg.className='error';
+ gateStopMusic14();btn.disabled=false;msg.className='error';
  msg.textContent=err.message==='pin'?'Код не подошёл. Попробуй ещё раз.':err.message==='unsupported'?'Открой приглашение в современном Safari или Chrome.':'Не удалось загрузить приглашение. Проверь интернет и попробуй снова.';
  if(err.message==='pin'){pin.value='';pin.focus()}
  }
