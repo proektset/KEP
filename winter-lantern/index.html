@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#111b30">
+<title>Зимнее приглашение</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;color:#f6e8d2;background:radial-gradient(ellipse at 50% 25%,#3c4b71 0,transparent 58%),radial-gradient(ellipse at 15% 92%,#4a324a 0,transparent 55%),#0b1325;font-family:Georgia,"Times New Roman",serif}body:before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(circle,#fffbd8b0 0 1px,transparent 1.5px),radial-gradient(circle,#e5cead75 0 .7px,transparent 1.4px);background-size:61px 67px,47px 83px;background-position:5px 16px,21px 8px;opacity:.5}.card{width:min(100%,390px);position:relative;text-align:center;padding:35px 24px 26px;background:#0d182cd9;border:1px solid #d5b6797a;border-radius:26px;box-shadow:0 15px 70px #0005;backdrop-filter:blur(16px)}.seal{width:93px;height:93px;display:grid;place-items:center;border:1px solid #d9b677;border-radius:50%;margin:0 auto 25px;color:#fae3b1;font-size:42px;box-shadow:0 0 30px #f4ce7850,inset 0 0 23px #d1ab4540;animation:throb 3s ease-in-out infinite}h1{font-size:clamp(28px,8vw,40px);font-weight:400;margin:0 0 12px;line-height:1.13}p{font-size:16px;line-height:1.5;color:#d9cdbd;margin:0 0 23px}label{display:block;color:#ecd3a1;font-size:13px;font-family:system-ui;margin-bottom:8px}input{width:100%;border:1px solid #aa956d;border-radius:13px;padding:13px 10px;background:#111b30;font:24px system-ui;color:#fff4db;text-align:center;letter-spacing:.35em;outline:none;min-height:56px}input:focus{border-color:#fae1ac;box-shadow:0 0 0 3px #f0c87b35}button{width:100%;margin-top:13px;border:0;border-radius:13px;min-height:52px;font:600 16px system-ui;background:linear-gradient(120deg,#eed09b,#be9252);color:#182033;cursor:pointer}button:disabled{opacity:.6;cursor:wait}#message{font:13px/1.5 system-ui;color:#f4cba3;min-height:40px;margin:12px 0 0}#message.error{color:#ffb1b2}@keyframes throb{50%{box-shadow:0 0 45px #f4ce7880,inset 0 0 24px #d1ab4540}}@media(prefers-reduced-motion:reduce){.seal{animation:none}}
+</style></head>
+<body><main class="card"><div class="seal" aria-hidden="true">✦</div><h1>Зимнее<br>приглашение</h1><p>За этой дверью начинается твоё путешествие.</p><form id="gate"><label for="pin">Код от Архитектора</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="••••" required aria-describedby="message"><button id="submit" type="submit">Открыть дверь ✧</button><div id="message" role="status" aria-live="polite"></div></form></main>
+<script>
+const config={"salt":"sw1q61xU2GzOzaHQPp8zZg==","iv":"Xp6jCw8u3nVefdiy","iterations":450000,"parts":["piece-00.bin","piece-01.bin","piece-02.bin","piece-03.bin","piece-04.bin","piece-05.bin","piece-06.bin","piece-07.bin","piece-08.bin","piece-09.bin","piece-10.bin"]};
+const form=document.getElementById('gate'),pin=document.getElementById('pin'),btn=document.getElementById('submit'),msg=document.getElementById('message');
+function bytes64(v){return Uint8Array.from(atob(v),c=>c.charCodeAt(0))}
+let payloadPromise;
+async function payload(){
+ if(!payloadPromise)payloadPromise=Promise.all(config.parts.map(async f=>{const r=await fetch(f,{cache:'force-cache'});if(!r.ok)throw Error('download');return new Uint8Array(await r.arrayBuffer())})).then(parts=>{const b=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let at=0;for(const p of parts){b.set(p,at);at+=p.length}return b}).catch(e=>{payloadPromise=undefined;throw e});
+ return payloadPromise;
+}
+form.addEventListener('submit',async e=>{
+ e.preventDefault();if(btn.disabled)return;
+ const value=pin.value.trim();if(!/^\d{4}$/.test(value)){msg.textContent='Введи четыре цифры.';return}
+ btn.disabled=true;msg.className='';msg.textContent='Открываем дверь…';
+ try{
+ if(!globalThis.crypto?.subtle||!globalThis.DecompressionStream)throw Error('unsupported');
+ const [encrypted,source]=await Promise.all([payload(),crypto.subtle.importKey('raw',new TextEncoder().encode(value),'PBKDF2',false,['deriveKey'])]);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:bytes64(config.salt),iterations:config.iterations,hash:'SHA-256'},source,{name:'AES-GCM',length:256},false,['decrypt']);
+ let decoded;try{decoded=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes64(config.iv)},key,encrypted)}catch(err){throw Error('pin')}
+ const unpacked=await new Response(new Blob([decoded]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ pin.value='';document.open();document.write(unpacked);document.close();
+ }catch(err){
+ btn.disabled=false;msg.className='error';
+ msg.textContent=err.message==='pin'?'Код не подошёл. Попробуй ещё раз.':err.message==='unsupported'?'Открой приглашение в современном Safari или Chrome.':'Не удалось загрузить приглашение. Проверь интернет и попробуй снова.';
+ if(err.message==='pin'){pin.value='';pin.focus()}
+ }
+});
+</script></body></html>
